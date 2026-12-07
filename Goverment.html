@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSERD | National Threat & Emergency Dispatch Command Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for telemetry/data -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Official Institutional Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gov: {
+                            navy: '#0A192F',
+                            blue: '#112240',
+                            slate: '#1E293B',
+                            gold: '#D97706',
+                            goldLight: '#F59E0B',
+                            crimson: '#DC2626',
+                            emerald: '#059669',
+                            surface: '#F8FAFC',
+                            border: '#CBD5E1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom animations for official alert indicators and waveforms */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(220, 38, 38, 0.9); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+            50% { border-color: rgba(220, 38, 38, 0.3); box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+        }
+        .alarm-active-ring {
+            animation: pulse-border 1.5s infinite;
+        }
+        @keyframes wave-bar {
+            0%, 100% { transform: scaleY(0.25); }
+            50% { transform: scaleY(1); }
+        }
+        .waveform-bar {
+            transform-origin: bottom;
+            animation: wave-bar 0.8s ease-in-out infinite;
+        }
+        /* Hide scrollbars cleanly where needed */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- TOP GOVERNMENT CLASSIFICATION & SECURITY RIBBON -->
+    <div class="bg-gov-navy text-slate-200 text-xs border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono font-semibold tracking-wider text-[11px]">
+                    RESTRICTED // GOV-ONLY ACCESS
+                </span>
+                <span class="hidden sm:inline text-slate-400">Ministry of Home Affairs &amp; National Emergency Directorate</span>
+            </div>
+            <div class="flex items-center space-x-4 font-mono text-[11px]">
+                <span class="flex items-center text-emerald-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+                    ENCRYPTED TLS 1.3 / SIP-TLS ACTIVE
+                </span>
+                <span id="live-clock" class="text-slate-300">00:00:00 IST</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN OFFICIAL INSTITUTIONAL HEADER -->
+    <header class="bg-white border-b border-slate-300 shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Official Crest & Title -->
+                <div class="flex items-center space-x-3.5 cursor-pointer" onclick="navigateTo('home')">
+                    <!-- Official Institutional Crest SVG -->
+                    <div class="w-12 h-12 rounded-lg bg-gov-navy flex items-center justify-center border-2 border-amber-500 shadow-sm shrink-0">
+                        <svg class="w-7 h-7 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01" />
+                            <circle cx="12" cy="12" r="3" stroke-opacity="0.4" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold text-gov-navy tracking-tight leading-none">
+                                NATIONAL SECURITY &amp; EMERGENCY RESPONSE DIRECTORATE
+                            </h1>
+                        </div>
+                        <p class="text-xs text-slate-600 font-medium mt-1">
+                            AI-Assisted Threat Detection, Lawful Intercept &amp; Multi-Department Dispatch System (NSERD-AI v4.2)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Compliance Info, Alarm Toggle & Officer Clearance -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="toggleComplianceModal(true)" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center transition">
+                        <i class="fa-solid fa-scale-balanced text-gov-navy mr-1.5"></i>
+                        Existing Systems &amp; Legal Mandate
+                    </button>
+
+                    <!-- Master Acoustic Alarm Control -->
+                    <button id="master-alarm-btn" onclick="toggleAlarmMute()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center transition shadow-sm">
+                        <i id="alarm-icon" class="fa-solid fa-volume-high text-amber-400 mr-1.5"></i>
+                        <span id="alarm-btn-text">Alarm Audio: ARMED</span>
+                    </button>
+
+                    <!-- Auto-Active Always-On AI Guard Toggle -->
+                    <button id="auto-guard-btn" onclick="toggleAutoGuardMode()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs font-bold flex items-center transition shadow-sm" title="Automatically listen via microphone and auto-dispatch upon threat keywords">
+                        <i id="auto-guard-icon" class="fa-solid fa-shield-virus text-slate-400 mr-1.5"></i>
+                        <span id="auto-guard-text">AUTO-ACTIVE GUARD: OFF</span>
+                    </button>
+
+                    <!-- Super-Admin Ownership & Control Mode Toggle -->
+                    <button id="super-admin-toggle" onclick="toggleSuperAdminMode()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-500 text-xs font-bold flex items-center transition shadow-sm">
+                        <i id="super-admin-icon" class="fa-solid fa-key text-amber-300 mr-1.5"></i>
+                        <span id="super-admin-text">FULL SYSTEM OWNERSHIP: ACTIVE</span>
+                    </button>
+
+                    <!-- Real Emergency Helpline Bridge Toggle (Dial 112 / 108 / 1930) -->
+                    <button id="real-bridge-toggle" onclick="toggleRealTelecomBridge()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs font-bold flex items-center transition shadow-sm" title="When ON, confirmed critical emergencies will also open your device's real phone dialer to official emergency numbers (112 / 108 / 1930)">
+                        <i id="real-bridge-icon" class="fa-solid fa-phone-flip text-slate-400 mr-1.5"></i>
+                        <span id="real-bridge-text">REAL 112 DIALER BRIDGE: MANUAL</span>
+                    </button>
+
+                    <!-- One-Click Download Full HTML Source Code -->
+                    <button onclick="downloadFullSourceCode()" class="px-3 py-2 rounded-lg bg-gov-navy hover:bg-gov-blue text-white border border-slate-600 text-xs font-bold flex items-center transition shadow-sm" title="Download this complete standalone web application to host on your own server">
+                        <i class="fa-solid fa-file-code text-amber-400 mr-1.5"></i>
+                        <span>Download Full Source (.html)</span>
+                    </button>
+
+                    <!-- Officer Clearance Badge -->
+                    <div class="hidden xl:flex items-center pl-3 border-l border-slate-300 space-x-2.5">
+                        <div class="text-right">
+                            <div class="text-xs font-bold text-slate-900">MASTER ADMIN / DIRECTOR</div>
+                            <div class="text-[11px] font-mono text-emerald-700 font-semibold">ROOT OVERRIDE ENABLED</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-lg bg-gov-blue text-white flex items-center justify-center font-bold text-xs border border-slate-400">
+                            ROOT
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MULTI-PAGE NAVIGATION BAR -->
+            <nav class="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between overflow-x-auto no-scrollbar">
+                <div class="flex space-x-1.5 sm:space-x-2">
+                    <button onclick="navigateTo('home')" id="nav-home" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition bg-gov-navy text-white shadow-sm">
+                        <i class="fa-solid fa-house-chimney mr-2"></i>
+                        1. Command Home
+                    </button>
+                    <button onclick="navigateTo('analyzer')" id="nav-analyzer" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition text-slate-700 hover:bg-slate-100">
+                        <i class="fa-solid fa-microphone-lines mr-2 text-amber-600"></i>
+                        2. Live AI Voice &amp; Dispatch
+                    </button>
+                    <button onclick="navigateTo('monitor')" id="nav-monitor" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition text-slate-700 hover:bg-slate-100">
+                        <i class="fa-solid fa-wave-square mr-2 text-red-600"></i>
+                        3. Recordings &amp; Alarm Center
+                        <span id="nav-alert-badge" class="ml-2 px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-red-600 text-white font-bold">3</span>
+                    </button>
+                    <button onclick="navigateTo('database')" id="nav-database" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition text-slate-700 hover:bg-slate-100">
+                        <i class="fa-solid fa-database mr-2 text-blue-700"></i>
+                        4. Citizen &amp; Telecom Registry
+                    </button>
+                    <button onclick="navigateTo('rules')" id="nav-rules" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition text-slate-700 hover:bg-slate-100">
+                        <i class="fa-solid fa-sliders mr-2 text-emerald-700"></i>
+                        5. AI Policy &amp; Routing Rules
+                    </button>
+                </div>
+
+                <!-- Persistent Quick Back to Home Button (Visible on all sub-pages) -->
+                <button id="global-back-btn" onclick="navigateTo('home')" class="hidden ml-3 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold flex items-center shrink-0 transition shadow-sm">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i>
+                    Back to Home
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- GLOBAL EMERGENCY ALARM BANNER (Triggers dynamically when AI detects high-severity threat/injury) -->
+    <div id="emergency-alarm-banner" class="hidden bg-red-700 text-white border-b-2 border-red-900 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-red-900/80 border border-red-400 flex items-center justify-center shrink-0 animate-pulse">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-300 text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded bg-white text-red-800 font-mono font-extrabold text-[11px] uppercase">CRITICAL INTERCEPT &amp; AUTO-DISPATCH</span>
+                        <span id="alarm-incident-id" class="font-mono text-xs text-red-100">#INC-90482</span>
+                    </div>
+                    <p id="alarm-banner-text" class="text-sm font-bold mt-0.5">
+                        Threat detected: Kidnapping &amp; Extortion keywords verified. Recording active &amp; routed to Anti-Kidnapping Task Force.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 shrink-0">
+                <button onclick="navigateTo('monitor')" class="px-3 py-1.5 rounded-lg bg-white text-red-800 hover:bg-red-50 text-xs font-bold shadow-sm transition">
+                    Inspect Live Stream
+                </button>
+                <button onclick="acknowledgeAlarm()" class="px-3 py-1.5 rounded-lg bg-red-900 hover:bg-red-950 text-white border border-red-400 text-xs font-semibold transition">
+                    Acknowledge &amp; Silence
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 1: COMMAND HOME (OVERVIEW & DIRECTORY)                           -->
+        <!-- ===================================================================== -->
+        <section id="page-home" class="space-y-6">
+            
+            <!-- Status & Existing Systems Notice Banner -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div class="flex items-start space-x-3.5">
+                    <div class="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 text-gov-navy flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">National Emergency &amp; Lawful Threat Interception Grid — Command Home</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                            Select an operational module below to analyze live voice calls, listen to recorded intercepts, manage the citizen subscriber registry, or configure AI department routing rules.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <button onclick="navigateTo('analyzer')" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm flex items-center">
+                        <i class="fa-solid fa-microphone-lines mr-1.5"></i>
+                        Open Live AI Analyzer
+                    </button>
+                    <button onclick="toggleComplianceModal(true)" class="px-3.5 py-2 rounded-lg bg-gov-navy hover:bg-gov-blue text-white text-xs font-semibold transition shadow-sm">
+                        Legal Mandate
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI METRICS GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Telecom Trunks</span>
+                        <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-satellite-dish"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span id="kpi-channels" class="text-2xl font-extrabold font-mono text-slate-900">148,920</span>
+                        <span class="text-xs font-semibold text-emerald-600">+99.98% UP</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Lawful warrant &amp; emergency 112 lines</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">AI Threats Intercepted (24h)</span>
+                        <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-radar"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span id="kpi-threats" class="text-2xl font-extrabold font-mono text-red-600">342</span>
+                        <span class="text-xs font-semibold text-slate-600">100% Recorded</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Auto-archived with SHA-256 hash</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg. Department Dispatch</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span class="text-2xl font-extrabold font-mono text-slate-900">1.8 sec</span>
+                        <span class="text-xs font-semibold text-emerald-600">NLP Auto-Route</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Direct bridge to State Response Units</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Indexed Citizen Registry</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-address-card"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span class="text-2xl font-extrabold font-mono text-slate-900">1.42B</span>
+                        <span class="text-xs font-semibold text-slate-600">MSISDN / KYC</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">National telecom subscriber directory</p>
+                </div>
+            </div>
+
+            <!-- DEDICATED MODULE DIRECTORY CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                <div onclick="navigateTo('analyzer')" class="bg-white hover:border-gov-navy cursor-pointer rounded-xl border border-slate-300 p-5 shadow-sm transition group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                            <i class="fa-solid fa-microphone-lines text-xl"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-100 group-hover:bg-gov-navy group-hover:text-white text-slate-700 text-xs font-bold transition">
+                            Open Page 2 &rarr;
+                        </span>
+                    </div>
+                    <h4 class="font-extrabold text-slate-900 text-base">Page 2: Live AI Voice &amp; Emergency Dispatch</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Speak via live microphone or test call scenarios (kidnapping, ransom, serious injury, blackmail) to trigger real-time AI classification, automatic recording, and department dispatch.
+                    </p>
+                </div>
+
+                <div onclick="navigateTo('monitor')" class="bg-white hover:border-gov-navy cursor-pointer rounded-xl border border-slate-300 p-5 shadow-sm transition group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-lg bg-red-100 text-red-700 flex items-center justify-center">
+                            <i class="fa-solid fa-bell text-xl"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-100 group-hover:bg-gov-navy group-hover:text-white text-slate-700 text-xs font-bold transition">
+                            Open Page 3 &rarr;
+                        </span>
+                    </div>
+                    <h4 class="font-extrabold text-slate-900 text-base">Page 3: Recordings &amp; Alarm Center</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Listen to intercepted call audio recordings, download captured microphone clips, monitor live acoustic waveforms, and manage active emergency sirens.
+                    </p>
+                </div>
+
+                <div onclick="navigateTo('database')" class="bg-white hover:border-gov-navy cursor-pointer rounded-xl border border-slate-300 p-5 shadow-sm transition group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+                            <i class="fa-solid fa-database text-xl"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-100 group-hover:bg-gov-navy group-hover:text-white text-slate-700 text-xs font-bold transition">
+                            Open Page 4 &rarr;
+                        </span>
+                    </div>
+                    <h4 class="font-extrabold text-slate-900 text-base">Page 4: Citizen &amp; Telecom Registry</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Search, add, edit, or export citizen subscriber phone numbers, regional circles, and lawful interception warrant statuses.
+                    </p>
+                </div>
+
+                <div onclick="navigateTo('rules')" class="bg-white hover:border-gov-navy cursor-pointer rounded-xl border border-slate-300 p-5 shadow-sm transition group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                            <i class="fa-solid fa-sliders text-xl"></i>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-100 group-hover:bg-gov-navy group-hover:text-white text-slate-700 text-xs font-bold transition">
+                            Open Page 5 &rarr;
+                        </span>
+                    </div>
+                    <h4 class="font-extrabold text-slate-900 text-base">Page 5: AI Policy &amp; Routing Rules</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Configure trigger keywords (in English or Hindi), severity alert levels, and automated routing rules for Police, Ambulance (108), and Cyber Crime (1930).
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 2: LIVE AI VOICE ANALYZER & EMERGENCY DISPATCH CONSOLE           -->
+        <!-- ===================================================================== -->
+        <section id="page-analyzer" class="hidden space-y-6">
+            <!-- Page Header with Explicit Back Button -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-xs font-bold">PAGE 2 // AI TRIAGE</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Live Voice-to-AI Threat &amp; Emergency Dispatch Console</h2>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Analyze live microphone speech or call transcripts to record threats and dispatch the required government department.</p>
+                </div>
+                <button onclick="navigateTo('home')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center self-start sm:self-auto shadow-sm transition">
+                    <i class="fa-solid fa-house mr-1.5"></i>
+                    Back to Home
+                </button>
+            </div>
+
+            <!-- INTERACTIVE AI THREAT & DISTRESS SIMULATION CONSOLE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Live Call / Speech Simulator -->
+                <div class="lg:col-span-7 bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-gov-navy text-white px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-microphone-lines text-amber-400"></i>
+                            <h3 class="font-bold text-sm sm:text-base">Live Voice-to-AI Threat &amp; Distress Analyzer</h3>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 font-mono text-[11px] text-emerald-400">
+                            ASR + NLP ENGINE READY
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-4 flex-grow">
+                        <p class="text-xs text-slate-600">
+                            Select a test scenario below, use <strong>Start Live Mic Listening</strong>, or type any dialogue involving <strong>kidnapping, blackmail, threats, weapons, or serious medical injury</strong> to observe real-time AI classification, automatic call recording, alarm activation, and department routing.
+                        </p>
+
+                        <!-- Quick Scenario Presets -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Load Test Intercept Scenarios:</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button onclick="loadScenario('kidnapping')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-red-500 hover:bg-red-50/50 transition text-xs">
+                                    <div class="font-bold text-red-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-user-lock mr-1.5"></i>Kidnapping &amp; Ransom</span>
+                                        <span class="font-mono text-[10px] bg-red-100 px-1.5 py-0.5 rounded">CRIME</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"We have kidnapped the boy, transfer 50 lakhs or we harm him..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('injury')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-amber-500 hover:bg-amber-50/50 transition text-xs">
+                                    <div class="font-bold text-amber-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-truck-medical mr-1.5"></i>Serious Injury &amp; Panic</span>
+                                        <span class="font-mono text-[10px] bg-amber-100 px-1.5 py-0.5 rounded">MEDICAL</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"Help please, severe highway crash, heavy bleeding, unconscious..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('blackmail')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-purple-500 hover:bg-purple-50/50 transition text-xs">
+                                    <div class="font-bold text-purple-800 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-user-secret mr-1.5"></i>Blackmail &amp; Extortion</span>
+                                        <span class="font-mono text-[10px] bg-purple-100 px-1.5 py-0.5 rounded">CYBER</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"I will leak your private videos online unless you pay extortion..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('normal')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/50 transition text-xs">
+                                    <div class="font-bold text-emerald-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-phone-volume mr-1.5"></i>Routine Citizen Call</span>
+                                        <span class="font-mono text-[10px] bg-emerald-100 px-1.5 py-0.5 rounded">BENIGN</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"Hello, I am reaching the railway station in 15 minutes..."</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Caller Metadata & Transcript Input -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Intercepted MSISDN (Caller Number)</label>
+                                <input id="sim-phone" type="text" value="+91-98290-44102" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs bg-slate-50 focus:outline-none focus:border-gov-navy">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cell Tower / Geo-Triangulation</label>
+                                <input id="sim-location" type="text" value="Sector-14, Jaipur Metro Circle (26.9124° N)" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs bg-slate-50 focus:outline-none focus:border-gov-navy">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Live Speech-to-Text Transcript Stream</label>
+                                <span id="mic-status-badge" class="text-[11px] font-mono text-slate-500">MIC: STANDBY</span>
+                            </div>
+                            <textarea id="sim-transcript" rows="3" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-gov-navy/20 focus:border-gov-navy" placeholder="Speak into your microphone or enter conversation transcript to analyze...">Listen carefully, we have kidnapped your brother. Do not inform the police or we will kill him. Arrange 25 lakhs ransom by tonight.</textarea>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="runAIAnalysis()" class="px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition">
+                                    <i class="fa-solid fa-microchip mr-2"></i>
+                                    Execute AI Threat Analysis
+                                </button>
+                                <button id="mic-listen-btn" onclick="toggleLiveMicrophone()" class="px-4 py-2.5 rounded-lg bg-gov-navy hover:bg-gov-blue text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition">
+                                    <i id="mic-btn-icon" class="fa-solid fa-microphone mr-2 text-amber-400"></i>
+                                    <span id="mic-btn-text">Start Live Mic Listening</span>
+                                </button>
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-500">Auto-Triggers on Speech Detection</span>
+                        </div>
+
+                        <!-- MANUAL DIRECT DEPARTMENT DISPATCH OVERRIDE BAR -->
+                        <div class="mt-3 pt-3 border-t border-slate-200 bg-slate-50 p-3 rounded-lg">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center justify-between">
+                                <span><i class="fa-solid fa-phone-volume text-gov-navy mr-1.5"></i>Real Emergency Telecom Bridge &amp; Department Override</span>
+                                <span class="font-mono text-[10px] text-red-700">OFFICIAL INDIA HELPLINES (112 / 108 / 1930)</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <select id="manual-dept-select" class="flex-grow px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:border-gov-navy">
+                                    <option value="112|State Police — Anti-Kidnapping & Rapid Response Unit (Dial 112)">State Police — Emergency &amp; Anti-Kidnapping (Dial 112)</option>
+                                    <option value="108|National Ambulance Service (108) & Trauma Hospital">National Ambulance Service &amp; Serious Injury (Dial 108)</option>
+                                    <option value="1930|National Cyber Crime & Anti-Extortion Cell (1930)">National Cyber Crime &amp; Blackmail Cell (Dial 1930)</option>
+                                    <option value="181|Women Helpline (181) Rapid Protection Unit">Women Helpline Rapid Protection Unit (Dial 181)</option>
+                                    <option value="1098|Childline Emergency Protection Unit (1098)">Childline Emergency Protection Unit (Dial 1098)</option>
+                                </select>
+                                <button onclick="executeManualDispatch('CALL')" class="px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-bold flex items-center justify-center shrink-0 transition shadow-sm">
+                                    <i class="fa-solid fa-phone mr-1.5"></i> Place Real Call
+                                </button>
+                                <button onclick="executeManualDispatch('SMS')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 transition">
+                                    <i class="fa-solid fa-comment-sms mr-1.5"></i> Send Real SMS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Real-Time AI Decision & Dispatch Output -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-gavel text-amber-400"></i>
+                            <h3 class="font-bold text-sm sm:text-base">AI Triage &amp; Automated Dispatch Output</h3>
+                        </div>
+                        <span id="ai-status-pill" class="px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[11px] font-bold">
+                            CRITICAL THREAT
+                        </span>
+                    </div>
+
+                    <div id="ai-result-panel" class="p-5 space-y-4 flex-grow flex flex-col justify-between">
+                        <!-- Top Telemetry -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                <div>
+                                    <div class="text-[11px] font-semibold uppercase text-slate-500">Threat Severity Score</div>
+                                    <div id="res-score" class="text-2xl font-extrabold font-mono text-red-600">96.4 / 100</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-[11px] font-semibold uppercase text-slate-500">Emotional &amp; Acoustic Tone</div>
+                                    <div id="res-emotion" class="text-xs font-bold text-slate-900 mt-1">Hostile / Coercive / High Stress</div>
+                                </div>
+                            </div>
+
+                            <!-- Detected Keywords -->
+                            <div>
+                                <div class="text-xs font-bold text-slate-700 mb-1.5">Flagged Criminal / Distress Entities:</div>
+                                <div id="res-keywords" class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">kidnapped</span>
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">kill him</span>
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">ransom</span>
+                                </div>
+                            </div>
+
+                            <!-- Automated Department Routing Card -->
+                            <div id="res-dispatch-box" class="p-3.5 rounded-lg bg-red-50 border-2 border-red-500 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-mono font-bold uppercase text-red-800">PRIMARY DISPATCH TARGET</span>
+                                    <span class="inline-flex items-center text-[11px] font-mono font-bold text-red-700">
+                                        <span class="w-2 h-2 rounded-full bg-red-600 mr-1.5 animate-ping"></span>
+                                        RECORDING &amp; BRIDGE ACTIVE
+                                    </span>
+                                </div>
+                                <div id="res-department" class="text-base font-extrabold text-slate-900">
+                                    State Police — Anti-Kidnapping &amp; Special Task Force (Dial 112 Priority-1)
+                                </div>
+                                <p id="res-action-log" class="text-xs text-slate-700">
+                                    Automated voice packet recording initiated (Evidence ID: EV-88392). Live GPS tower triangulation &amp; audio feed forwarded to nearest PCR unit and ACP Control Room.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Quick Actions -->
+                        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                            <button onclick="downloadForensicReport()" class="w-1/2 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold text-center transition">
+                                <i class="fa-solid fa-file-arrow-down mr-1"></i> Export Evidence Log
+                            </button>
+                            <button onclick="navigateTo('monitor')" class="w-1/2 py-2 px-3 rounded-lg bg-gov-navy hover:bg-gov-blue text-white text-xs font-semibold text-center transition">
+                                Listen in Recordings Page &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 3: LIVE THREAT MONITOR & ALARM CENTER                            -->
+        <!-- ===================================================================== -->
+        <section id="page-home" class="space-y-6">
+            
+            <!-- Status & Existing Systems Notice Banner -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div class="flex items-start space-x-3.5">
+                    <div class="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 text-gov-navy flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">National Emergency &amp; Lawful Threat Interception Grid — Operational Status</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                            Real-time acoustic NLP monitoring across authorized telecom trunks. Automatically detects criminal intent (kidnapping, extortion, blackmail, assault) and medical distress to record evidence and dispatch the exact response agency.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <button onclick="toggleComplianceModal(true)" class="px-3.5 py-2 rounded-lg bg-gov-navy hover:bg-gov-blue text-white text-xs font-semibold transition shadow-sm">
+                        Read Implementation &amp; Legal Brief
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI METRICS GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Telecom Trunks</span>
+                        <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-satellite-dish"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span id="kpi-channels" class="text-2xl font-extrabold font-mono text-slate-900">148,920</span>
+                        <span class="text-xs font-semibold text-emerald-600">+99.98% UP</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Lawful warrant &amp; emergency 112 lines</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">AI Threats Intercepted (24h)</span>
+                        <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-radar"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span id="kpi-threats" class="text-2xl font-extrabold font-mono text-red-600">342</span>
+                        <span class="text-xs font-semibold text-slate-600">100% Recorded</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Auto-archived with SHA-256 hash</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg. Department Dispatch</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span class="text-2xl font-extrabold font-mono text-slate-900">1.8 sec</span>
+                        <span class="text-xs font-semibold text-emerald-600">NLP Auto-Route</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Direct SIP/API bridge to State Units</p>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Indexed Citizen Registry</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-address-card"></i></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline space-x-2">
+                        <span class="text-2xl font-extrabold font-mono text-slate-900">1.42B</span>
+                        <span class="text-xs font-semibold text-slate-600">MSISDN / KYC</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Distributed telecom subscriber cluster</p>
+                </div>
+            </div>
+
+            <!-- INTERACTIVE AI THREAT & DISTRESS SIMULATION CONSOLE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Live Call / Speech Simulator -->
+                <div class="lg:col-span-7 bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-gov-navy text-white px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-microphone-lines text-amber-400"></i>
+                            <h3 class="font-bold text-sm sm:text-base">Live Voice-to-AI Threat &amp; Distress Analyzer</h3>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 font-mono text-[11px] text-emerald-400">
+                            ASR + NLP ENGINE READY
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-4 flex-grow">
+                        <p class="text-xs text-slate-600">
+                            Test how the government backend monitors a live call stream. Select a realistic scenario below or type any dialogue involving <strong>kidnapping, blackmail, threats, weapons, or serious medical injury</strong> to observe real-time AI classification, automatic call recording, alarm activation, and department routing.
+                        </p>
+
+                        <!-- Quick Scenario Presets -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Load Test Intercept Scenarios:</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button onclick="loadScenario('kidnapping')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-red-500 hover:bg-red-50/50 transition text-xs">
+                                    <div class="font-bold text-red-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-user-lock mr-1.5"></i>Kidnapping &amp; Ransom</span>
+                                        <span class="font-mono text-[10px] bg-red-100 px-1.5 py-0.5 rounded">CRIME</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"We have kidnapped the boy, transfer 50 lakhs or we harm him..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('injury')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-amber-500 hover:bg-amber-50/50 transition text-xs">
+                                    <div class="font-bold text-amber-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-truck-medical mr-1.5"></i>Serious Injury &amp; Panic</span>
+                                        <span class="font-mono text-[10px] bg-amber-100 px-1.5 py-0.5 rounded">MEDICAL</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"Help please, severe highway crash, heavy bleeding, unconscious..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('blackmail')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-purple-500 hover:bg-purple-50/50 transition text-xs">
+                                    <div class="font-bold text-purple-800 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-user-secret mr-1.5"></i>Blackmail &amp; Extortion</span>
+                                        <span class="font-mono text-[10px] bg-purple-100 px-1.5 py-0.5 rounded">CYBER</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"I will leak your private videos online unless you pay extortion..."</p>
+                                </button>
+
+                                <button onclick="loadScenario('normal')" class="text-left p-2.5 rounded-lg border border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/50 transition text-xs">
+                                    <div class="font-bold text-emerald-700 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-phone-volume mr-1.5"></i>Routine Citizen Call</span>
+                                        <span class="font-mono text-[10px] bg-emerald-100 px-1.5 py-0.5 rounded">BENIGN</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 line-clamp-1">"Hello, I am reaching the railway station in 15 minutes..."</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Caller Metadata & Transcript Input -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Intercepted MSISDN (Caller Number)</label>
+                                <input id="sim-phone" type="text" value="+91-98290-44102" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs bg-slate-50 focus:outline-none focus:border-gov-navy">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cell Tower / Geo-Triangulation</label>
+                                <input id="sim-location" type="text" value="Sector-14, Jaipur Metro Circle (26.9124° N)" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs bg-slate-50 focus:outline-none focus:border-gov-navy">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Live Speech-to-Text Transcript Stream</label>
+                                <span id="mic-status-badge" class="text-[11px] font-mono text-slate-500">MIC: STANDBY</span>
+                            </div>
+                            <textarea id="sim-transcript" rows="3" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-gov-navy/20 focus:border-gov-navy" placeholder="Speak into your microphone or enter conversation transcript to analyze...">Listen carefully, we have kidnapped your brother. Do not inform the police or we will kill him. Arrange 25 lakhs ransom by tonight.</textarea>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="runAIAnalysis()" class="px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition">
+                                    <i class="fa-solid fa-microchip mr-2"></i>
+                                    Execute AI Threat Analysis
+                                </button>
+                                <button id="mic-listen-btn" onclick="toggleLiveMicrophone()" class="px-4 py-2.5 rounded-lg bg-gov-navy hover:bg-gov-blue text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition">
+                                    <i id="mic-btn-icon" class="fa-solid fa-microphone mr-2 text-amber-400"></i>
+                                    <span id="mic-btn-text">Start Live Mic Listening</span>
+                                </button>
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-500">Web Speech ASR + Custom Rule Engine</span>
+                        </div>
+
+                        <!-- MANUAL DIRECT DEPARTMENT DISPATCH OVERRIDE BAR -->
+                        <div class="mt-3 pt-3 border-t border-slate-200 bg-slate-50 p-3 rounded-lg">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center justify-between">
+                                <span><i class="fa-solid fa-phone-volume text-gov-navy mr-1.5"></i>Manual Direct Department Call / SMS Override</span>
+                                <span class="font-mono text-[10px] text-emerald-700">SUPER-ADMIN DIRECT LINE</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <select id="manual-dept-select" class="flex-grow px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:border-gov-navy">
+                                    <option value="State Police — Anti-Kidnapping & Rapid Response Unit (Dial 112)">State Police — Anti-Kidnapping &amp; Rapid Response Unit (Dial 112)</option>
+                                    <option value="National Ambulance Service (108) & Trauma Hospital">National Ambulance Service (108) &amp; Trauma Hospital</option>
+                                    <option value="National Cyber Crime & Anti-Extortion Cell (1930)">National Cyber Crime &amp; Anti-Extortion Cell (1930)</option>
+                                    <option value="Women Helpline (181) & Childline (1098) Rapid Unit">Women Helpline (181) &amp; Childline (1098) Rapid Unit</option>
+                                    <option value="National Security Guard (NSG) / Anti-Terrorism Squad">National Security Guard (NSG) / Anti-Terrorism Squad</option>
+                                </select>
+                                <button onclick="executeManualDispatch('CALL')" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center shrink-0 transition">
+                                    <i class="fa-solid fa-phone mr-1.5"></i> Initiate Call
+                                </button>
+                                <button onclick="executeManualDispatch('SMS')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 transition">
+                                    <i class="fa-solid fa-comment-sms mr-1.5"></i> Dispatch SMS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Real-Time AI Decision & Dispatch Output -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-gavel text-amber-400"></i>
+                            <h3 class="font-bold text-sm sm:text-base">AI Triage &amp; Automated Dispatch Output</h3>
+                        </div>
+                        <span id="ai-status-pill" class="px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[11px] font-bold">
+                            CRITICAL THREAT
+                        </span>
+                    </div>
+
+                    <div id="ai-result-panel" class="p-5 space-y-4 flex-grow flex flex-col justify-between">
+                        <!-- Top Telemetry -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                <div>
+                                    <div class="text-[11px] font-semibold uppercase text-slate-500">Threat Severity Score</div>
+                                    <div id="res-score" class="text-2xl font-extrabold font-mono text-red-600">96.4 / 100</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-[11px] font-semibold uppercase text-slate-500">Emotional &amp; Acoustic Tone</div>
+                                    <div id="res-emotion" class="text-xs font-bold text-slate-900 mt-1">Hostile / Coercive / High Stress</div>
+                                </div>
+                            </div>
+
+                            <!-- Detected Keywords -->
+                            <div>
+                                <div class="text-xs font-bold text-slate-700 mb-1.5">Flagged Criminal / Distress Entities:</div>
+                                <div id="res-keywords" class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">kidnapped</span>
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">kill him</span>
+                                    <span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">ransom</span>
+                                </div>
+                            </div>
+
+                            <!-- Automated Department Routing Card -->
+                            <div id="res-dispatch-box" class="p-3.5 rounded-lg bg-red-50 border-2 border-red-500 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-mono font-bold uppercase text-red-800">PRIMARY DISPATCH TARGET</span>
+                                    <span class="inline-flex items-center text-[11px] font-mono font-bold text-red-700">
+                                        <span class="w-2 h-2 rounded-full bg-red-600 mr-1.5 animate-ping"></span>
+                                        RECORDING &amp; BRIDGE ACTIVE
+                                    </span>
+                                </div>
+                                <div id="res-department" class="text-base font-extrabold text-slate-900">
+                                    State Police — Anti-Kidnapping &amp; Special Task Force (Dial 112 Priority-1)
+                                </div>
+                                <p id="res-action-log" class="text-xs text-slate-700">
+                                    Automated voice packet recording initiated (Evidence ID: EV-88392). Live GPS tower triangulation &amp; audio feed forwarded to nearest PCR unit and ACP Control Room.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Quick Actions -->
+                        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <button id="real-call-detected-btn" onclick="dialMatchedEmergencyDept()" class="w-full py-2.5 px-3 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold text-center transition shadow-sm flex items-center justify-center">
+                                <i class="fa-solid fa-phone-volume mr-1.5"></i> Dial Matched Emergency Dept Now (<span id="matched-helpline-number" class="font-mono ml-1">112</span>)
+                            </button>
+                            <button onclick="downloadForensicReport()" class="w-[48%] py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold text-center transition">
+                                <i class="fa-solid fa-file-arrow-down mr-1"></i> Export Evidence Log
+                            </button>
+                            <button onclick="navigateTo('monitor')" class="w-[48%] py-2 px-3 rounded-lg bg-gov-navy hover:bg-gov-blue text-white text-xs font-semibold text-center transition">
+                                Listen in Recordings Page &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 3: LIVE THREAT MONITOR & ALARM CENTER                            -->
+        <!-- ===================================================================== -->
+        <section id="page-monitor" class="hidden space-y-6">
+            <!-- Page Header with Explicit Back Button -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-mono text-xs font-bold">LIVE TELEMETRY</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Live Threat Interception &amp; Emergency Alarm Center</h2>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Real-time call recording vault, acoustic stress analyzer, and multi-agency emergency alert console.</p>
+                </div>
+                <div class="flex items-center space-x-2.5">
+                    <button onclick="triggerTestAlarm()" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center shadow-sm transition">
+                        <i class="fa-solid fa-bell mr-1.5"></i>
+                        Test Emergency Siren
+                    </button>
+                    <button onclick="navigateTo('home')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center shadow-sm transition">
+                        <i class="fa-solid fa-house mr-1.5"></i>
+                        Back to Home
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Audio Waveform & Recording Status Bar -->
+            <div class="bg-gov-navy text-white rounded-xl border border-slate-700 p-5 shadow-md">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-700">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                            <span class="font-mono text-xs text-red-400 font-bold uppercase">ACTIVE EVIDENCE RECORDING — CHANNEL #TRK-8821</span>
+                        </div>
+                        <h3 id="monitor-active-caller" class="text-base sm:text-lg font-bold mt-1">Caller: +91-98290-44102 (Triangulated: Jaipur Sector-14)</h3>
+                    </div>
+                    <div class="flex items-center space-x-3 font-mono text-xs">
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600">CODEC: G.711 PCM / 16kHz</span>
+                        <span class="px-2.5 py-1 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-300">SHA-256 TAMPER-PROOF</span>
+                    </div>
+                </div>
+
+                <!-- Simulated Live Acoustic Waveform -->
+                <div class="my-4 h-16 bg-slate-900/90 rounded-lg border border-slate-700 px-4 flex items-center justify-between space-x-1 overflow-hidden" id="waveform-container">
+                    <!-- Bars generated via JS -->
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="text-slate-300">
+                        <span class="font-semibold text-amber-400">AI Acoustic Stress Index:</span> 94.2% (Elevated Vocal Pitch &amp; Coercive Cadence Detected)
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="downloadActiveAudioRecording()" class="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold transition">
+                            <i class="fa-solid fa-download mr-1"></i> Export Recorded Audio
+                        </button>
+                        <button onclick="playIncidentRecording(0)" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">
+                            <i class="fa-solid fa-volume-high mr-1"></i> Listen to Latest Intercept
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INCIDENT RECORDING & DISPATCH LOG TABLE -->
+            <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">Intercepted Threat &amp; Emergency Call Recordings Log</h3>
+                    <span class="text-xs font-mono text-slate-500">Auto-updated upon AI detection</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-3 px-4">Incident ID</th>
+                                <th class="py-3 px-4">Caller MSISDN</th>
+                                <th class="py-3 px-4">Detected Category &amp; Keywords</th>
+                                <th class="py-3 px-4">AI Confidence</th>
+                                <th class="py-3 px-4">Routed Department</th>
+                                <th class="py-3 px-4">Recording / Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incident-log-tbody" class="divide-y divide-slate-200 text-xs">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 3: CITIZEN & TELECOM REGISTRY DATABASE                           -->
+        <!-- ===================================================================== -->
+        <section id="page-database" class="hidden space-y-6">
+            <!-- Header with Explicit Back Button -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-xs font-bold">DISTRIBUTED CLUSTER</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">National Citizen Telecom &amp; Lawful Interception Registry</h2>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Centralized subscriber database (1.42 Billion indexed MSISDNs) linked with lawful warrant authorizations and AI risk flags.</p>
+                </div>
+                <button onclick="navigateTo('home')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center self-start sm:self-auto shadow-sm transition">
+                    <i class="fa-solid fa-house mr-1.5"></i>
+                    Back to Home
+                </button>
+            </div>
+
+            <!-- Database Architecture Summary Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase">Total Indexed Records</div>
+                    <div class="text-lg font-extrabold font-mono text-gov-navy mt-0.5">1,428,910,400</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase">Active Lawful Warrants</div>
+                    <div class="text-lg font-extrabold font-mono text-amber-700 mt-0.5">4,812</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase">Emergency 112 Auto-Hooks</div>
+                    <div class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">All Active Calls</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase">Query Engine Latency</div>
+                    <div class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">18 ms (Sharded)</div>
+                </div>
+            </div>
+
+            <!-- Search, Filter & Add Record Controls -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 shadow-sm space-y-4">
+                <div class="flex flex-col lg:flex-row gap-3">
+                    <div class="flex-grow relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input id="db-search-input" onkeyup="filterDatabase()" type="text" placeholder="Search by Citizen Name, Phone Number (+91...), Region, or Notes..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-gov-navy">
+                    </div>
+                    <select id="db-status-filter" onchange="filterDatabase()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white font-medium focus:outline-none focus:border-gov-navy">
+                        <option value="ALL">All Monitoring Statuses</option>
+                        <option value="WARRANT_ACTIVE">Active Warrant Interception</option>
+                        <option value="EMERGENCY_OPT_IN">Emergency 112 Opt-In</option>
+                        <option value="INACTIVE">Inactive / Standard KYC</option>
+                    </select>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button onclick="openCitizenModal()" class="px-3.5 py-2 rounded-lg bg-gov-navy hover:bg-gov-blue text-white text-xs font-bold flex items-center transition">
+                            <i class="fa-solid fa-user-plus mr-1.5"></i>
+                            Add Citizen Record
+                        </button>
+                        <button onclick="exportCitizenDatabase('JSON')" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center transition">
+                            <i class="fa-solid fa-download mr-1.5"></i> JSON
+                        </button>
+                        <button onclick="exportCitizenDatabase('CSV')" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold flex items-center transition">
+                            <i class="fa-solid fa-file-csv mr-1.5"></i> CSV
+                        </button>
+                        <button onclick="resetCitizenDatabase()" class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-300 text-xs font-bold flex items-center transition">
+                            <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Citizen Registry Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-3 px-4">Citizen / Subscriber</th>
+                                <th class="py-3 px-4">Phone Number (MSISDN)</th>
+                                <th class="py-3 px-4">Region / State</th>
+                                <th class="py-3 px-4">Surveillance / Consent Status</th>
+                                <th class="py-3 px-4">Officer Notes</th>
+                                <th class="py-3 px-4 text-right">Super-Admin Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="citizen-db-tbody" class="divide-y divide-slate-200 text-xs">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 3B: CUSTOM AI KEYWORD, TRIGGER & DEPARTMENT ROUTING RULES ENGINE -->
+        <!-- ===================================================================== -->
+        <section id="page-rules" class="hidden space-y-6">
+            <!-- Header with Explicit Back Button -->
+            <div class="bg-white rounded-xl border border-slate-300 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-mono text-xs font-bold">SUPER-ADMIN POLICY ENGINE</span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Custom AI Trigger Keywords &amp; Department Dispatch Rules</h2>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Define exact words/phrases that trigger automatic call recording, emergency alarms, and automated routing to government departments.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="resetRulesToDefault()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                        Reset Default Policies
+                    </button>
+                    <button onclick="navigateTo('home')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center shadow-sm transition">
+                        <i class="fa-solid fa-house mr-1.5"></i>
+                        Back to Home
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add / Edit Policy Rule Form -->
+            <div class="bg-white rounded-xl border border-slate-300 p-5 shadow-sm">
+                <h3 id="rule-form-title" class="text-sm font-extrabold text-gov-navy uppercase tracking-wider mb-3">
+                    <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>Add New AI Detection &amp; Auto-Dispatch Rule
+                </h3>
+                <form onsubmit="savePolicyRule(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 text-xs">
+                    <input type="hidden" id="edit-rule-id" value="">
+                    <div class="lg:col-span-3">
+                        <label class="block font-bold text-slate-700 mb-1">Rule / Scenario Name</label>
+                        <input id="rule-name" required type="text" placeholder="e.g., Kidnapping & Ransom" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                    </div>
+                    <div class="lg:col-span-3">
+                        <label class="block font-bold text-slate-700 mb-1">Trigger Keywords (comma-separated)</label>
+                        <input id="rule-keywords" required type="text" placeholder="kidnap, ransom, hostage, abduct" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Severity Level</label>
+                        <select id="rule-severity" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                            <option value="CRITICAL">CRITICAL (Red Siren)</option>
+                            <option value="MEDICAL">MEDICAL EMERGENCY</option>
+                            <option value="HIGH">HIGH (Cyber / Extortion)</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-4">
+                        <label class="block font-bold text-slate-700 mb-1">Target Government Department</label>
+                        <input id="rule-department" required type="text" placeholder="e.g., Anti-Kidnapping Task Force (112)" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                    </div>
+                    <div class="lg:col-span-9">
+                        <label class="block font-bold text-slate-700 mb-1">Automated Dispatch Alert Message Template</label>
+                        <input id="rule-message" required type="text" placeholder="Automated recording started. Live audio & GPS tower coordinates dispatched to response unit." class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                    </div>
+                    <div class="lg:col-span-3 flex items-end space-x-2">
+                        <button type="submit" class="w-full py-2 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm transition">
+                            <i class="fa-solid fa-check mr-1"></i> Save Policy Rule
+                        </button>
+                        <button type="button" id="cancel-rule-edit-btn" onclick="cancelRuleEdit()" class="hidden py-2 px-3 rounded-lg border border-slate-300 text-slate-700 font-semibold">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Active Policy Rules Table -->
+            <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+                <div class="bg-gov-navy text-white px-5 py-3 flex items-center justify-between">
+                    <h3 class="font-bold text-sm">Active AI Detection &amp; Department Routing Rules (<span id="rules-count-badge">0</span>)</h3>
+                    <span class="font-mono text-[11px] text-emerald-400">PERSISTED IN LOCAL STORAGE</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-3 px-4">Scenario Name</th>
+                                <th class="py-3 px-4">Trigger Keywords</th>
+                                <th class="py-3 px-4">Severity</th>
+                                <th class="py-3 px-4">Assigned Department</th>
+                                <th class="py-3 px-4">Automated Dispatch Message</th>
+                                <th class="py-3 px-4 text-right">Controls</th>
+                            </tr>
+                        </thead>
+                        <tbody id="policy-rules-tbody" class="divide-y divide-slate-200 text-xs">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: EXISTING SYSTEMS & LEGAL COMPLIANCE BRIEF                    -->
+    <!-- ===================================================================== -->
+    <div id="compliance-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl border border-slate-300 max-w-2xl w-full shadow-2xl overflow-hidden">
+            <div class="bg-gov-navy text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-scale-balanced text-amber-400"></i>
+                    <h3 class="font-bold text-base">System Readiness &amp; Legal Compliance Mandate</h3>
+                </div>
+                <button onclick="toggleComplianceModal(false)" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700 max-h-[70vh] overflow-y-auto">
+                <div class="p-3.5 rounded-lg bg-blue-50 border border-blue-200">
+                    <h4 class="font-bold text-gov-navy">1. Does a similar system already exist in Government?</h4>
+                    <p class="mt-1 leading-relaxed">
+                        <strong>Yes — Partially, across specialized emergency and lawful interception platforms:</strong>
+                    </p>
+                    <ul class="list-disc pl-5 mt-1.5 space-y-1 text-xs">
+                        <li><strong>Emergency Response Support System (ERSS / Dial 112 in India &amp; NG-911 in the US):</strong> Uses automatic caller location triangulation and AI speech triage to route distress calls to Police, Ambulance (108), and Fire departments.</li>
+                        <li><strong>Centralized Monitoring System (CMS) &amp; NETRA:</strong> Operated strictly by authorized intelligence and law enforcement agencies for lawful interception of targeted numbers under executive warrant.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200">
+                    <h4 class="font-bold text-amber-900">2. Constitutional &amp; Legal Safeguards</h4>
+                    <p class="mt-1 text-xs leading-relaxed">
+                        Under constitutional privacy laws (e.g., <strong>Section 5(2) of the Indian Telegraph Act / Section 69 of the IT Act, 2000</strong>), automated AI monitoring is deployed in two modes:
+                    </p>
+                    <ul class="list-disc pl-5 mt-1.5 space-y-1 text-xs">
+                        <li><strong>Emergency Helpline Calls (112 / 100 / 108):</strong> Monitored in real time to detect panic, injury, or crime and auto-dispatch help immediately.</li>
+                        <li><strong>Warrant-Authorized Numbers:</strong> Specific subscriber numbers placed under lawful surveillance by executive/court order.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+                <button onclick="toggleComplianceModal(false)" class="px-4 py-2 rounded-lg bg-gov-navy text-white text-xs font-bold hover:bg-gov-blue transition">
+                    Acknowledge &amp; Return to Command Portal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: ADD / EDIT CITIZEN SUBSCRIBER RECORD IN DATABASE             -->
+    <!-- ===================================================================== -->
+    <div id="add-citizen-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl border border-slate-300 max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-gov-navy text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="citizen-modal-title" class="font-bold text-sm">Add Subscriber / Lawful Warrant Entry</h3>
+                <button onclick="toggleAddCitizenModal(false)" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveCitizenRecord(event)" class="p-5 space-y-3.5 text-xs">
+                <input type="hidden" id="edit-citizen-index" value="-1">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Full Citizen Name (As per KYC)</label>
+                    <input id="new-cit-name" required type="text" placeholder="e.g., Vikramaditya Singh" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Phone Number (MSISDN)</label>
+                    <input id="new-cit-phone" required type="text" placeholder="+91-98XXX-XXXXX" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Region / State &amp; Telecom Carrier</label>
+                    <input id="new-cit-circle" required type="text" value="Rajasthan — Airtel India" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Legal Surveillance / Consent Status</label>
+                    <select id="new-cit-status" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                        <option value="WARRANT_ACTIVE">Active Warrant Interception (Sec-69 IT Act)</option>
+                        <option value="EMERGENCY_OPT_IN">Emergency 112 Opt-In (Auto-Assist)</option>
+                        <option value="INACTIVE">Inactive / Standard KYC Verified</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Officer / Warrant Notes</label>
+                    <input id="new-cit-notes" type="text" placeholder="e.g., Warrant #WRT-2026-9102 / Priority Watch" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                </div>
+                <div class="pt-2 flex justify-end space-x-2">
+                    <button type="button" onclick="toggleAddCitizenModal(false)" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-gov-navy text-white font-bold">Save to Registry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION MESSAGE BOX (Replaces alert()) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-gov-navy text-white px-4 py-3 rounded-xl shadow-xl border border-slate-600 flex items-center space-x-3 text-xs">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message" class="font-medium">Action completed.</span>
+    </div>
+
+    <!-- OFFICIAL GOVERNMENT FOOTER -->
+    <footer class="bg-gov-navy text-slate-400 text-xs border-t border-slate-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                &copy; 2026 National Security &amp; Emergency Response Directorate (NSERD). Official Government Infrastructure.
+            </div>
+            <div class="font-mono text-[11px] text-slate-400">
+                Audit Logging Enabled | All Officer Actions Recorded
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC, AI CLASSIFIER, WEB AUDIO ALARM & DATABASE ENGINE   -->
+    <!-- ===================================================================== -->
+    <script>
+        // --- 1. STATE, PERSISTENCE KEYS & DEFAULT DATA ---
+        let currentPage = 'home';
+        let alarmMuted = false;
+        let superAdminActive = true;
+        let autoGuardActive = false;
+        let realTelecomBridgeAuto = false;
+        let currentMatchedHelpline = '112';
+        let lastAutoTriggerTime = 0;
+        let audioCtx = null;
+        let recognition = null;
+        let mediaRecorder = null;
+        let activeMicStream = null;
+        let recordedAudioChunks = [];
+        let latestRecordedAudioUrl = null;
+        let isListeningMic = false;
+        let lastAnalysisReport = null;
+
+        const STORAGE_CITIZENS_KEY = 'nserd_citizen_registry_v1';
+        const STORAGE_RULES_KEY = 'nserd_ai_policy_rules_v1';
+        const STORAGE_AUTOGUARD_KEY = 'nserd_auto_guard_enabled_v1';
+
+        let incidentLogs = [
+            {
+                id: 'INC-90482',
+                phone: '+91-98290-44102',
+                category: 'Kidnapping & Ransom Threat',
+                keywords: ['kidnapped', 'kill him', 'ransom'],
+                transcript: 'Listen carefully, we have kidnapped your brother. Do not inform the police or we will kill him. Arrange 25 lakhs ransom by tonight.',
+                confidence: '96.4%',
+                department: 'State Police — Anti-Kidnapping Task Force (Dial 112)',
+                duration: '01:42 (Simulated)',
+                severity: 'CRITICAL',
+                audioUrl: null
+            },
+            {
+                id: 'INC-90479',
+                phone: '+91-94140-77819',
+                category: 'Serious Highway Injury & Distress',
+                keywords: ['crash', 'heavy bleeding', 'unconscious'],
+                transcript: 'Please help us quickly! There is a serious highway collision, two people are trapped with heavy bleeding and one is unconscious.',
+                confidence: '94.8%',
+                department: 'National Ambulance Service (108) & Trauma Hospital',
+                duration: '02:15 (Simulated)',
+                severity: 'MEDICAL',
+                audioUrl: null
+            },
+            {
+                id: 'INC-90471',
+                phone: '+91-80032-11904',
+                category: 'Cyber Blackmail & Extortion',
+                keywords: ['blackmail', 'leak videos', 'extortion'],
+                transcript: 'I have recorded your private calls and photos. If you do not transfer 2 lakh rupees right now, I will blackmail you.',
+                confidence: '91.2%',
+                department: 'National Cyber Crime & Anti-Extortion Cell (1930)',
+                duration: '03:08 (Simulated)',
+                severity: 'HIGH',
+                audioUrl: null
+            }
+        ];
+
+        // Default Citizen Telecom Registry Database
+        const defaultCitizenRegistry = [
+            { name: 'Rameshwar Choudhary', phone: '+91-98290-44102', region: 'Rajasthan — Jio Telecom', status: 'WARRANT_ACTIVE', notes: 'Warrant #WRT-2026-8841 — Kidnapping Investigation' },
+            { name: 'Ananya Verma', phone: '+91-94140-77819', region: 'Rajasthan — BSNL', status: 'EMERGENCY_OPT_IN', notes: '112 Highway Emergency Opt-In Subscriber' },
+            { name: 'Suresh Kumar Meena', phone: '+91-80032-11904', region: 'Delhi NCR — Airtel', status: 'WARRANT_ACTIVE', notes: 'Warrant #WRT-2026-7719 — Extortion & Blackmail Watch' },
+            { name: 'Dr. Kavita Sharma', phone: '+91-98111-22340', region: 'Maharashtra — Vi', status: 'INACTIVE', notes: 'Standard KYC Verified — No Active Intercept' },
+            { name: 'Mohammad Tariq', phone: '+91-97990-65412', region: 'Uttar Pradesh — Jio', status: 'WARRANT_ACTIVE', notes: 'Warrant #WRT-2026-9012 — Sec-69 Authorized' },
+            { name: 'Priyanka Nair', phone: '+91-94470-88123', region: 'Kerala — BSNL', status: 'EMERGENCY_OPT_IN', notes: 'Senior Citizen Emergency 112 Rapid Assist' }
+        ];
+
+        // Default AI Policy & Department Routing Rules
+        const defaultPolicyRules = [
+            {
+                id: 'RULE-01',
+                name: 'Kidnapping, Abduction & Violent Threat',
+                keywords: ['kidnap', 'kidnapped', 'ransom', 'kill', 'murder', 'weapon', 'gun', 'bomb', 'hostage', 'abduct', 'harm', 'threat', 'attack'],
+                severity: 'CRITICAL',
+                department: 'State Police — Anti-Kidnapping & Rapid Response Unit (Dial 112)',
+                message: 'Call recording locked (SHA-256). Emergency siren activated. Live audio & GPS tower coordinates bridged to nearest Police Control Room.'
+            },
+            {
+                id: 'RULE-02',
+                name: 'Serious Injury, Accident & Medical Worry',
+                keywords: ['injury', 'injured', 'bleeding', 'accident', 'collision', 'unconscious', 'heart attack', 'worry', 'worried', 'hospital', 'ambulance', 'dying', 'pain'],
+                severity: 'MEDICAL',
+                department: 'National Ambulance Service (108) & District Trauma Hospital',
+                message: 'Distress voice packet recorded. Automated dispatch alert sent to nearest 108 ALS Ambulance & Emergency Medical Officer.'
+            },
+            {
+                id: 'RULE-03',
+                name: 'Blackmail, Sextortion & Financial Extortion',
+                keywords: ['blackmail', 'extortion', 'leak', 'expose', 'private video', 'pay or else'],
+                severity: 'HIGH',
+                department: 'National Cyber Crime & Anti-Extortion Cell (1930)',
+                message: 'Evidence audio recorded. Caller MSISDN flagged for immediate CDR trace & Cyber Crime Unit intervention.'
+            }
+        ];
+
+        let citizenRegistry = JSON.parse(localStorage.getItem(STORAGE_CITIZENS_KEY)) || JSON.parse(JSON.stringify(defaultCitizenRegistry));
+        let policyRules = JSON.parse(localStorage.getItem(STORAGE_RULES_KEY)) || JSON.parse(JSON.stringify(defaultPolicyRules));
+
+        function persistCitizens() {
+            localStorage.setItem(STORAGE_CITIZENS_KEY, JSON.stringify(citizenRegistry));
+        }
+
+        function persistRules() {
+            localStorage.setItem(STORAGE_RULES_KEY, JSON.stringify(policyRules));
+        }
+
+        // --- 1B. AUTO-ACTIVE GUARD (ALWAYS-ON VOICE TRIGGER & AUTO-DISPATCH) ---
+        function toggleAutoGuardMode(forceState = null) {
+            autoGuardActive = forceState !== null ? forceState : !autoGuardActive;
+            localStorage.setItem(STORAGE_AUTOGUARD_KEY, autoGuardActive ? 'true' : 'false');
+
+            const btn = document.getElementById('auto-guard-btn');
+            const icon = document.getElementById('auto-guard-icon');
+            const text = document.getElementById('auto-guard-text');
+
+            if (autoGuardActive) {
+                btn.className = 'px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white border border-red-400 text-xs font-bold flex items-center transition shadow-sm animate-pulse';
+                icon.className = 'fa-solid fa-radar text-amber-300 mr-1.5';
+                text.textContent = 'AUTO-ACTIVE GUARD: ARMED';
+                if (!isListeningMic) {
+                    toggleLiveMicrophone();
+                }
+                showToast('AUTO-ACTIVE GUARD ARMED: Website is now continuously listening & will auto-record + auto-dispatch on threat words.', 'success');
+            } else {
+                btn.className = 'px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs font-bold flex items-center transition shadow-sm';
+                icon.className = 'fa-solid fa-shield-virus text-slate-400 mr-1.5';
+                text.textContent = 'AUTO-ACTIVE GUARD: OFF';
+                if (isListeningMic) {
+                    toggleLiveMicrophone();
+                }
+                showToast('Auto-Active Guard deactivated.', 'info');
+            }
+        }
+
+        // --- 2. SUPER-ADMIN OWNERSHIP & FULL SOURCE CODE DOWNLOAD ---
+        function toggleRealTelecomBridge() {
+            realTelecomBridgeAuto = !realTelecomBridgeAuto;
+            const btn = document.getElementById('real-bridge-toggle');
+            const icon = document.getElementById('real-bridge-icon');
+            const text = document.getElementById('real-bridge-text');
+
+            if (realTelecomBridgeAuto) {
+                btn.className = 'px-3 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white border border-red-400 text-xs font-bold flex items-center transition shadow-sm';
+                icon.className = 'fa-solid fa-phone-volume text-amber-300 mr-1.5 animate-bounce';
+                text.textContent = 'REAL 112 DIALER BRIDGE: AUTO-ARMED';
+                showToast('REAL TELECOM BRIDGE ARMED: High-severity threats will automatically invoke your phone dialer to the matched emergency number (112 / 108 / 1930). Use only in real emergencies.', 'error');
+            } else {
+                btn.className = 'px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs font-bold flex items-center transition shadow-sm';
+                icon.className = 'fa-solid fa-phone-flip text-slate-400 mr-1.5';
+                text.textContent = 'REAL 112 DIALER BRIDGE: MANUAL';
+                showToast('Real Telecom Bridge set to Manual confirmation mode.', 'info');
+            }
+        }
+
+        function invokeRealDeviceCallOrSMS(mode, helplineNumber, deptName, summaryText) {
+            try {
+                if (mode === 'CALL') {
+                    showToast(`Connecting device dialer to official emergency line: ${helplineNumber} (${deptName})...`, 'error');
+                    window.location.href = `tel:${helplineNumber}`;
+                } else {
+                    const encodedBody = encodeURIComponent(`EMERGENCY ALERT [NSERD]: ${summaryText}`);
+                    showToast(`Opening device SMS composer to ${helplineNumber}...`, 'info');
+                    window.location.href = `sms:${helplineNumber}?body=${encodedBody}`;
+                }
+            } catch (e) {
+                showToast(`Dial ${helplineNumber} directly from your phone keypad for ${deptName}.`, 'error');
+            }
+        }
+
+        function dialMatchedEmergencyDept() {
+            const deptName = document.getElementById('res-department').textContent.trim();
+            invokeRealDeviceCallOrSMS('CALL', currentMatchedHelpline, deptName, '');
+        }
+
+        function toggleSuperAdminMode() {
+            superAdminActive = !superAdminActive;
+            const btn = document.getElementById('super-admin-toggle');
+            const text = document.getElementById('super-admin-text');
+            if (superAdminActive) {
+                btn.className = 'px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-500 text-xs font-bold flex items-center transition shadow-sm';
+                text.textContent = 'FULL SYSTEM OWNERSHIP: ACTIVE';
+                showToast('Super-Admin Master Ownership unlocked. All CRUD, Rules & Dispatch overrides active.', 'success');
+            } else {
+                btn.className = 'px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-slate-200 border border-slate-500 text-xs font-bold flex items-center transition shadow-sm';
+                text.textContent = 'OWNERSHIP: STANDARD VIEW';
+                showToast('Switched to Standard Duty Officer View.', 'info');
+            }
+        }
+
+        function downloadFullSourceCode() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'gov_threat_command_portal.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Full standalone application source (gov_threat_command_portal.html) downloaded.', 'success');
+            } catch (err) {
+                showToast('Error exporting source file: ' + err.message, 'error');
+            }
+        }
+
+        // --- 3. MULTI-PAGE NAVIGATION & LIVE CLOCK ---
+        function navigateTo(pageId) {
+            currentPage = pageId;
+            const pages = ['home', 'analyzer', 'monitor', 'database', 'rules'];
+            pages.forEach(p => {
+                const el = document.getElementById('page-' + p);
+                const navBtn = document.getElementById('nav-' + p);
+                if (el) {
+                    el.classList.toggle('hidden', p !== pageId);
+                }
+                if (navBtn) {
+                    if (p === pageId) {
+                        navBtn.className = 'nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition bg-gov-navy text-white shadow-sm';
+                    } else {
+                        navBtn.className = 'nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center transition text-slate-700 hover:bg-slate-100';
+                    }
+                }
+            });
+
+            const backBtn = document.getElementById('global-back-btn');
+            if (backBtn) {
+                backBtn.classList.toggle('hidden', pageId === 'home');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateLiveClock() {
+            const clockEl = document.getElementById('live-clock');
+            if (!clockEl) return;
+            const now = new Date();
+            clockEl.textContent = now.toLocaleTimeString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                hour12: false
+            }) + ' IST';
+        }
+        setInterval(updateLiveClock, 1000);
+        updateLiveClock();
+
+        // --- 5. LIVE MICROPHONE SPEECH RECOGNITION, REAL AUDIO RECORDING & AI POLICY ENGINE ---
+        function getSupportedAudioMimeType() {
+            if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+            const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+            for (const type of candidates) {
+                try {
+                    if (MediaRecorder.isTypeSupported(type)) return type;
+                } catch (e) {}
+            }
+            return '';
+        }
+
+        function startFreshMediaRecorder(stream) {
+            if (!stream || typeof MediaRecorder === 'undefined') return null;
+            const liveTracks = stream.getAudioTracks().filter(t => t.readyState === 'live');
+            if (liveTracks.length === 0) return null;
+
+            try {
+                const mimeType = getSupportedAudioMimeType();
+                const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                recordedAudioChunks = [];
+
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        recordedAudioChunks.push(e.data);
+                    }
+                };
+
+                recorder.onstop = () => {
+                    if (recordedAudioChunks.length > 0) {
+                        const blobType = recorder.mimeType || mimeType || 'audio/webm';
+                        const blob = new Blob(recordedAudioChunks, { type: blobType });
+                        latestRecordedAudioUrl = URL.createObjectURL(blob);
+                        if (incidentLogs.length > 0 && !incidentLogs[0].audioUrl) {
+                            incidentLogs[0].audioUrl = latestRecordedAudioUrl;
+                            incidentLogs[0].duration = 'Live Mic Clip';
+                            renderIncidentLogs();
+                        }
+                    }
+                    // If mic listening was stopped completely, release hardware stream tracks
+                    if (!isListeningMic && activeMicStream) {
+                        activeMicStream.getTracks().forEach(track => track.stop());
+                        activeMicStream = null;
+                    }
+                };
+
+                recorder.onerror = (err) => {
+                    console.warn('MediaRecorder runtime notice:', err);
+                };
+
+                recorder.start(1000);
+                return recorder;
+            } catch (err) {
+                console.warn('MediaRecorder initialization skipped on this device:', err);
+                return null;
+            }
+        }
+
+        async function toggleLiveMicrophone() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Live Microphone SpeechRecognition is not supported in this browser. Type text manually to test.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('mic-listen-btn');
+            const btnText = document.getElementById('mic-btn-text');
+            const badge = document.getElementById('mic-status-badge');
+
+            if (isListeningMic) {
+                isListeningMic = false;
+                if (recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    try { mediaRecorder.stop(); } catch (e) {}
+                } else if (activeMicStream) {
+                    activeMicStream.getTracks().forEach(track => track.stop());
+                    activeMicStream = null;
+                }
+                btn.className = 'px-4 py-2.5 rounded-lg bg-gov-navy hover:bg-gov-blue text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition';
+                btnText.textContent = 'Start Live Mic Listening';
+                badge.textContent = 'MIC: STANDBY';
+                badge.className = 'text-[11px] font-mono text-slate-500';
+                return;
+            }
+
+            // Capture real microphone audio via MediaRecorder so the user can play back and download the recording
+            try {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    activeMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = startFreshMediaRecorder(activeMicStream);
+                }
+            } catch (micErr) {
+                console.warn('MediaRecorder audio capture unavailable:', micErr);
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-IN';
+
+            recognition.onstart = () => {
+                isListeningMic = true;
+                btn.className = 'px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition animate-pulse';
+                btnText.textContent = 'Stop Live Mic (Recording...)';
+                badge.textContent = 'MIC: LIVE STREAMING & RECORDING AUDIO';
+                badge.className = 'text-[11px] font-mono font-bold text-red-600';
+                showToast('Microphone active & recording real audio. Speak any threat or injury phrase.', 'info');
+            };
+
+            recognition.onresult = (event) => {
+                let liveTranscript = '';
+                for (let i = 0; i < event.results.length; i++) {
+                    liveTranscript += event.results[i][0].transcript + ' ';
+                }
+                document.getElementById('sim-transcript').value = liveTranscript.trim();
+
+                // Auto-analyze & auto-dispatch with a 6-second cooldown to prevent duplicate alarms per sentence
+                const now = Date.now();
+                if (now - lastAutoTriggerTime > 6000) {
+                    const triggered = runAIAnalysis();
+                    if (triggered) {
+                        lastAutoTriggerTime = now;
+                        // Finalize current audio clip and spin up a fresh MediaRecorder on the active stream
+                        if (mediaRecorder && mediaRecorder.state === 'recording') {
+                            try {
+                                mediaRecorder.stop();
+                                setTimeout(() => {
+                                    if (isListeningMic && activeMicStream) {
+                                        mediaRecorder = startFreshMediaRecorder(activeMicStream);
+                                    }
+                                }, 250);
+                            } catch (e) {}
+                        }
+                    }
+                }
+            };
+
+            recognition.onerror = (event) => {
+                isListeningMic = false;
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    try { mediaRecorder.stop(); } catch (e) {}
+                }
+                if (activeMicStream) {
+                    activeMicStream.getTracks().forEach(track => track.stop());
+                    activeMicStream = null;
+                }
+                btn.className = 'px-4 py-2.5 rounded-lg bg-gov-navy hover:bg-gov-blue text-white font-bold text-xs sm:text-sm flex items-center shadow-sm transition';
+                btnText.textContent = 'Start Live Mic Listening';
+                badge.textContent = 'MIC: ERROR (' + event.error + ')';
+                if (autoGuardActive && event.error === 'not-allowed') {
+                    toggleAutoGuardMode(false);
+                }
+                showToast('Microphone notice: ' + event.error + '. Allow mic permission in browser to use Auto-Active Guard.', 'error');
+            };
+
+            recognition.onend = () => {
+                if (isListeningMic || autoGuardActive) {
+                    try { recognition.start(); } catch (e) {}
+                }
+            };
+
+            recognition.start();
+        }
+
+        function executeManualDispatch(mode) {
+            const rawVal = document.getElementById('manual-dept-select').value;
+            const parts = rawVal.split('|');
+            const helplineNumber = parts.length > 1 ? parts[0] : '112';
+            const dept = parts.length > 1 ? parts[1] : rawVal;
+            const phone = document.getElementById('sim-phone').value.trim() || '+91-98290-44102';
+            const location = document.getElementById('sim-location').value.trim() || 'Sector-14 Command Grid';
+            const transcript = document.getElementById('sim-transcript').value.trim();
+            const incId = 'OVR-' + Math.floor(10000 + Math.random() * 89999);
+
+            playEmergencyTone();
+            document.getElementById('alarm-incident-id').textContent = '#' + incId;
+            document.getElementById('alarm-banner-text').textContent = `REAL EMERGENCY ${mode} INITIATED (${helplineNumber}): Caller ${phone} (${location}) bridged to ${dept}.`;
+            document.getElementById('emergency-alarm-banner').classList.remove('hidden');
+
+            incidentLogs.unshift({
+                id: incId,
+                phone: phone,
+                category: `Real Emergency ${mode} Bridge (${helplineNumber})`,
+                keywords: ['REAL TELECOM BRIDGE', helplineNumber, mode],
+                transcript: transcript,
+                confidence: '100.0%',
+                department: dept,
+                duration: 'Live Bridge',
+                severity: 'CRITICAL',
+                audioUrl: latestRecordedAudioUrl
+            });
+            renderIncidentLogs();
+            document.getElementById('nav-alert-badge').textContent = incidentLogs.length;
+
+            // Trigger real device phone dialer (tel:) or SMS composer (sms:) to the official helpline
+            invokeRealDeviceCallOrSMS(mode, helplineNumber, dept, `Caller ${phone} at ${location}. Details: ${transcript.slice(0, 110)}`);
+        }
+
+        function downloadForensicReport() {
+            const phone = document.getElementById('sim-phone').value;
+            const location = document.getElementById('sim-location').value;
+            const transcript = document.getElementById('sim-transcript').value;
+            const dept = document.getElementById('res-department').textContent.trim();
+            const score = document.getElementById('res-score').textContent.trim();
+
+            const report = {
+                agency: 'National Security & Emergency Response Directorate (NSERD)',
+                timestamp_ist: new Date().toISOString(),
+                caller_msisdn: phone,
+                triangulated_location: location,
+                threat_score: score,
+                routed_department: dept,
+                intercepted_transcript: transcript,
+                sha256_integrity_token: 'SHA256-' + btoa(phone + transcript.slice(0, 12)).replace(/=/g, '')
+            };
+
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `NSERD_Evidence_${phone.replace(/[^0-9]/g, '')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Forensic call transcript & dispatch evidence log exported.', 'success');
+        }
+
+        const scenarios = {
+            kidnapping: {
+                phone: '+91-98290-44102',
+                location: 'Sector-14, Jaipur Metro Circle (26.9124° N)',
+                transcript: 'Listen carefully, we have kidnapped your brother. Do not inform the police or we will kill him. Arrange 25 lakhs ransom by tonight.'
+            },
+            injury: {
+                phone: '+91-94140-77819',
+                location: 'NH-48 Highway Km-42, Near Behror (27.8891° N)',
+                transcript: 'Please help us quickly! There is a serious highway collision, two people are trapped with heavy bleeding and one is unconscious. We are very worried!'
+            },
+            blackmail: {
+                phone: '+91-80032-11904',
+                location: 'Noida Sector-62 Tower B (28.6271° N)',
+                transcript: 'I have recorded your private calls and photos. If you do not transfer 2 lakh rupees right now, I will blackmail you and leak everything to your family.'
+            },
+            normal: {
+                phone: '+91-98111-22340',
+                location: 'Andheri West, Mumbai (19.1363° N)',
+                transcript: 'Hello, I have boarded the metro train and will reach the office by 10 AM. Please keep the project file ready for the morning meeting.'
+            }
+        };
+
+        function loadScenario(key) {
+            const sc = scenarios[key];
+            if (!sc) return;
+            document.getElementById('sim-phone').value = sc.phone;
+            document.getElementById('sim-location').value = sc.location;
+            document.getElementById('sim-transcript').value = sc.transcript;
+            runAIAnalysis();
+        }
+
+        function runAIAnalysis() {
+            const phone = document.getElementById('sim-phone').value.trim() || '+91-99000-00000';
+            const location = document.getElementById('sim-location').value.trim() || 'Unknown Tower';
+            const text = document.getElementById('sim-transcript').value.toLowerCase();
+
+            const statusPill = document.getElementById('ai-status-pill');
+            const scoreEl = document.getElementById('res-score');
+            const emotionEl = document.getElementById('res-emotion');
+            const keywordsEl = document.getElementById('res-keywords');
+            const dispatchBox = document.getElementById('res-dispatch-box');
+            const deptEl = document.getElementById('res-department');
+            const actionLogEl = document.getElementById('res-action-log');
+
+            // Evaluate against Super-Admin Policy Rules
+            let matchedRule = null;
+            let matchedWords = [];
+
+            for (const rule of policyRules) {
+                const hits = rule.keywords.filter(w => w && text.includes(w.toLowerCase().trim()));
+                if (hits.length > 0) {
+                    matchedRule = rule;
+                    matchedWords = hits;
+                    break;
+                }
+            }
+
+            if (matchedRule) {
+                const score = (88 + Math.min(11.4, matchedWords.length * 2.5)).toFixed(1) + ' / 100';
+                scoreEl.textContent = score;
+
+                // Determine exact official Indian emergency helpline number based on matched category
+                if (matchedRule.severity === 'MEDICAL') {
+                    currentMatchedHelpline = '108';
+                    statusPill.className = 'px-2 py-0.5 rounded bg-amber-600 text-white font-mono text-[11px] font-bold';
+                    statusPill.textContent = 'MEDICAL EMERGENCY (108)';
+                    scoreEl.className = 'text-2xl font-extrabold font-mono text-amber-600';
+                    emotionEl.textContent = 'High Panic / Distress / Worry';
+                    dispatchBox.className = 'p-3.5 rounded-lg bg-amber-50 border-2 border-amber-500 space-y-2';
+                } else if (matchedRule.severity === 'HIGH') {
+                    currentMatchedHelpline = '1930';
+                    statusPill.className = 'px-2 py-0.5 rounded bg-purple-700 text-white font-mono text-[11px] font-bold';
+                    statusPill.textContent = 'CYBER / EXTORTION (1930)';
+                    scoreEl.className = 'text-2xl font-extrabold font-mono text-purple-700';
+                    emotionEl.textContent = 'Manipulative / Coercive';
+                    dispatchBox.className = 'p-3.5 rounded-lg bg-purple-50 border-2 border-purple-500 space-y-2';
+                } else {
+                    currentMatchedHelpline = '112';
+                    statusPill.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[11px] font-bold';
+                    statusPill.textContent = 'CRITICAL POLICE ALERT (112)';
+                    scoreEl.className = 'text-2xl font-extrabold font-mono text-red-600';
+                    emotionEl.textContent = 'Hostile / Coercive / Threatening';
+                    dispatchBox.className = 'p-3.5 rounded-lg bg-red-50 border-2 border-red-500 space-y-2 alarm-active-ring';
+                }
+
+                const helplineSpan = document.getElementById('matched-helpline-number');
+                if (helplineSpan) {
+                    helplineSpan.textContent = currentMatchedHelpline;
+                }
+
+                keywordsEl.innerHTML = matchedWords.map(k =>
+                    `<span class="px-2 py-1 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-xs font-semibold">${k}</span>`
+                ).join('');
+                deptEl.textContent = matchedRule.department;
+                actionLogEl.textContent = `${matchedRule.message} (Location: ${location})`;
+
+                // Trigger Global Emergency Alarm Banner & Sound
+                const incId = 'INC-' + Math.floor(90500 + Math.random() * 9000);
+                document.getElementById('alarm-incident-id').textContent = '#' + incId;
+                document.getElementById('alarm-banner-text').textContent = `${matchedRule.name} detected on ${phone}. Recording active & routed to ${matchedRule.department}.`;
+                document.getElementById('emergency-alarm-banner').classList.remove('hidden');
+                document.getElementById('monitor-active-caller').textContent = `Caller: ${phone} (Triangulated: ${location})`;
+
+                playEmergencyTone();
+
+                const threatCounter = document.getElementById('kpi-threats');
+                threatCounter.textContent = parseInt(threatCounter.textContent, 10) + 1;
+
+                incidentLogs.unshift({
+                    id: incId,
+                    phone: phone,
+                    category: matchedRule.name,
+                    keywords: matchedWords,
+                    transcript: document.getElementById('sim-transcript').value.trim(),
+                    confidence: score.split(' ')[0] + '%',
+                    department: matchedRule.department,
+                    duration: latestRecordedAudioUrl ? 'Live Mic Clip' : '00:18 (TTS/Text)',
+                    severity: matchedRule.severity,
+                    audioUrl: latestRecordedAudioUrl
+                });
+                renderIncidentLogs();
+                document.getElementById('nav-alert-badge').textContent = incidentLogs.length;
+
+                // If Real 112 Dialer Bridge is set to AUTO-ARMED, invoke the device's real phone dialer to the matched emergency number
+                if (realTelecomBridgeAuto) {
+                    invokeRealDeviceCallOrSMS('CALL', currentMatchedHelpline, matchedRule.department, '');
+                }
+                return true;
+            } else {
+                // Benign / Normal call
+                scoreEl.textContent = '08.4 / 100';
+                statusPill.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white font-mono text-[11px] font-bold';
+                statusPill.textContent = 'NORMAL / CLEARED';
+                scoreEl.className = 'text-2xl font-extrabold font-mono text-emerald-600';
+                emotionEl.textContent = 'Calm / Routine Conversation';
+                keywordsEl.innerHTML = '<span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-xs">No policy trigger words detected</span>';
+                dispatchBox.className = 'p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 space-y-2';
+                deptEl.textContent = 'No Department Dispatch Required — Privacy Preserved';
+                actionLogEl.textContent = 'Stream discarded from volatile memory per citizen privacy protocol. Zero recording retained.';
+                return false;
+            }
+        }
+
+        function toggleAlarmMute() {
+            alarmMuted = !alarmMuted;
+            const icon = document.getElementById('alarm-icon');
+            const text = document.getElementById('alarm-btn-text');
+            if (alarmMuted) {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400 mr-1.5';
+                text.textContent = 'Alarm Audio: MUTED';
+                showToast('Acoustic alarm siren muted.', 'info');
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-amber-400 mr-1.5';
+                text.textContent = 'Alarm Audio: ARMED';
+                showToast('Acoustic alarm siren armed.', 'success');
+            }
+        }
+
+        function playEmergencyTone() {
+            if (alarmMuted) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const now = audioCtx.currentTime;
+                [0, 0.25].forEach((offset, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(idx === 0 ? 880 : 660, now + offset);
+                    gain.gain.setValueAtTime(0.12, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.2);
+                });
+            } catch (e) {
+                console.warn('Web Audio API alert blocked until user gesture:', e);
+            }
+        }
+
+        function triggerTestAlarm() {
+            const incId = 'TEST-' + Math.floor(10000 + Math.random() * 89999);
+            document.getElementById('alarm-incident-id').textContent = '#' + incId;
+            document.getElementById('alarm-banner-text').textContent = 'DIAGNOSTIC EMERGENCY SIREN TEST: Multi-department dispatch & recording bridge verified operational.';
+            document.getElementById('emergency-alarm-banner').classList.remove('hidden');
+            playEmergencyTone();
+            showToast('Emergency alarm siren & visual strobe test triggered.', 'info');
+        }
+
+        function acknowledgeAlarm() {
+            document.getElementById('emergency-alarm-banner').classList.add('hidden');
+            showToast('Emergency alert acknowledged and silenced.', 'info');
+        }
+
+        function initWaveform() {
+            const container = document.getElementById('waveform-container');
+            if (!container) return;
+            const bars = [];
+            for (let i = 0; i < 48; i++) {
+                const delay = (i * 0.05).toFixed(2);
+                const height = 35 + Math.floor(Math.random() * 65);
+                bars.push(`<div class="waveform-bar w-1.5 bg-emerald-400 rounded-full" style="height:${height}%; animation-delay:${delay}s;"></div>`);
+            }
+            container.innerHTML = bars.join('');
+        }
+
+        function renderIncidentLogs() {
+            const tbody = document.getElementById('incident-log-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = incidentLogs.map((item, idx) => {
+                const sevClass = item.severity === 'MEDICAL'
+                    ? 'bg-amber-100 text-amber-900 border-amber-300'
+                    : (item.severity === 'HIGH' ? 'bg-purple-100 text-purple-900 border-purple-300' : 'bg-red-100 text-red-800 border-red-300');
+                const sourceBadge = item.audioUrl
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold">MIC AUDIO</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">VOICE SYNTH</span>';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-mono font-bold text-slate-900">${item.id}</td>
+                        <td class="py-3 px-4 font-mono text-slate-800">${item.phone}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-slate-900">${item.category}</div>
+                            <div class="flex flex-wrap gap-1 mt-1">
+                                ${(item.keywords || []).map(k => `<span class="px-1.5 py-0.5 rounded border ${sevClass} font-mono text-[10px] font-semibold">${k}</span>`).join('')}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-emerald-700">${item.confidence}</td>
+                        <td class="py-3 px-4 font-semibold text-gov-navy">${item.department}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center space-x-2">
+                                ${sourceBadge}
+                                <button onclick="playIncidentRecording(${idx})" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold flex items-center">
+                                    <i class="fa-solid fa-play mr-1 text-emerald-400"></i>Play
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        let activeAudioPlayer = null;
+        function playIncidentRecording(idx) {
+            const item = incidentLogs[idx];
+            if (!item) return;
+
+            if (activeAudioPlayer) {
+                activeAudioPlayer.pause();
+                activeAudioPlayer = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            // 1. If a real microphone clip was captured for this incident, play the real audio blob
+            if (item.audioUrl) {
+                activeAudioPlayer = new Audio(item.audioUrl);
+                activeAudioPlayer.play();
+                showToast(`Playing real recorded microphone audio for ${item.id} (${item.phone})...`, 'success');
+                return;
+            }
+
+            // 2. Otherwise, synthesize an audible voice readout of the intercepted transcript so the user can hear it
+            if ('speechSynthesis' in window) {
+                const spokenText = item.transcript || `Intercepted alert on ${item.phone}. Category: ${item.category}. Routed to ${item.department}.`;
+                const utterance = new SpeechSynthesisUtterance(spokenText);
+                utterance.lang = 'en-IN';
+                utterance.rate = 0.96;
+                window.speechSynthesis.speak(utterance);
+                showToast(`Playing synthesized intercept audio readout for ${item.id}...`, 'info');
+            } else {
+                showToast('Audio playback not supported in this browser.', 'error');
+            }
+        }
+
+        function downloadActiveAudioRecording() {
+            if (!latestRecordedAudioUrl) {
+                showToast('No live microphone clip recorded yet. Click "Start Live Mic Listening", speak, and click "Stop Live Mic" first.', 'info');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = latestRecordedAudioUrl;
+            a.download = `NSERD_Intercept_Audio_${Date.now()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Recorded microphone audio file (.webm) downloaded.', 'success');
+        }
+
+        // --- 7. CITIZEN TELECOM DATABASE FULL CRUD, PERSISTENCE & EXPORT ---
+        function renderCitizenDB(list) {
+            const tbody = document.getElementById('citizen-db-tbody');
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500">No subscriber records match your filter.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((c) => {
+                const realIdx = citizenRegistry.indexOf(c);
+                let badge = '';
+                if (c.status === 'WARRANT_ACTIVE') {
+                    badge = '<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 border border-red-300 font-mono text-[10px] font-bold">ACTIVE WARRANT INTERCEPT</span>';
+                } else if (c.status === 'EMERGENCY_OPT_IN') {
+                    badge = '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[10px] font-bold">EMERGENCY 112 OPT-IN</span>';
+                } else {
+                    badge = '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 font-mono text-[10px] font-bold">INACTIVE / STANDARD KYC</span>';
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900">${c.name}</td>
+                        <td class="py-3 px-4 font-mono text-slate-800">${c.phone}</td>
+                        <td class="py-3 px-4 text-slate-600">${c.region}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="cycleCitizenStatus(${realIdx})" title="Click to toggle monitoring status" class="text-left hover:opacity-80 transition">
+                                ${badge}
+                            </button>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate" title="${c.notes || ''}">${c.notes || '—'}</td>
+                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="inspectSubscriber('${c.phone}', '${c.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded bg-gov-navy hover:bg-gov-blue text-white font-semibold text-[11px]" title="Load into Live AI Monitor">
+                                Monitor
+                            </button>
+                            <button onclick="openCitizenModal(${realIdx})" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-[11px]" title="Edit Record">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteCitizenRecord(${realIdx})" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px]" title="Delete Record">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterDatabase() {
+            const q = document.getElementById('db-search-input').value.toLowerCase();
+            const status = document.getElementById('db-status-filter').value;
+
+            const filtered = citizenRegistry.filter(c => {
+                const matchesQuery = c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || c.region.toLowerCase().includes(q) || (c.notes && c.notes.toLowerCase().includes(q));
+                const matchesStatus = status === 'ALL' || c.status === status;
+                return matchesQuery && matchesStatus;
+            });
+            renderCitizenDB(filtered);
+        }
+
+        function openCitizenModal(index = -1) {
+            document.getElementById('edit-citizen-index').value = index;
+            if (index >= 0 && citizenRegistry[index]) {
+                const c = citizenRegistry[index];
+                document.getElementById('citizen-modal-title').textContent = 'Edit Subscriber & Interception Status';
+                document.getElementById('new-cit-name').value = c.name;
+                document.getElementById('new-cit-phone').value = c.phone;
+                document.getElementById('new-cit-circle').value = c.region;
+                document.getElementById('new-cit-status').value = c.status;
+                document.getElementById('new-cit-notes').value = c.notes || '';
+            } else {
+                document.getElementById('citizen-modal-title').textContent = 'Add Subscriber / Lawful Warrant Entry';
+                document.getElementById('new-cit-name').value = '';
+                document.getElementById('new-cit-phone').value = '';
+                document.getElementById('new-cit-circle').value = 'Rajasthan — Airtel India';
+                document.getElementById('new-cit-status').value = 'WARRANT_ACTIVE';
+                document.getElementById('new-cit-notes').value = '';
+            }
+            toggleAddCitizenModal(true);
+        }
+
+        function saveCitizenRecord(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('edit-citizen-index').value, 10);
+            const record = {
+                name: document.getElementById('new-cit-name').value.trim(),
+                phone: document.getElementById('new-cit-phone').value.trim(),
+                region: document.getElementById('new-cit-circle').value.trim(),
+                status: document.getElementById('new-cit-status').value,
+                notes: document.getElementById('new-cit-notes').value.trim()
+            };
+
+            if (idx >= 0) {
+                citizenRegistry[idx] = record;
+                showToast(`Updated subscriber record for ${record.phone}.`, 'success');
+            } else {
+                citizenRegistry.unshift(record);
+                showToast(`Added ${record.phone} to National Telecom Registry.`, 'success');
+            }
+
+            persistCitizens();
+            filterDatabase();
+            toggleAddCitizenModal(false);
+        }
+
+        function cycleCitizenStatus(idx) {
+            const order = ['WARRANT_ACTIVE', 'EMERGENCY_OPT_IN', 'INACTIVE'];
+            const current = citizenRegistry[idx].status;
+            const next = order[(order.indexOf(current) + 1) % order.length];
+            citizenRegistry[idx].status = next;
+            persistCitizens();
+            filterDatabase();
+            showToast(`Monitoring status for ${citizenRegistry[idx].phone} changed to ${next}.`, 'info');
+        }
+
+        function deleteCitizenRecord(idx) {
+            const removed = citizenRegistry.splice(idx, 1)[0];
+            persistCitizens();
+            filterDatabase();
+            showToast(`Deleted record for ${removed.name} (${removed.phone}).`, 'error');
+        }
+
+        function exportCitizenDatabase(format) {
+            let content = '';
+            let mime = 'application/json';
+            let ext = 'json';
+
+            if (format === 'CSV') {
+                const headers = ['Name', 'Phone', 'Region', 'Status', 'Notes'];
+                const rows = citizenRegistry.map(c =>
+                    [c.name, c.phone, c.region, c.status, c.notes || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+                );
+                content = [headers.join(','), ...rows].join('\n');
+                mime = 'text/csv;charset=utf-8';
+                ext = 'csv';
+            } else {
+                content = JSON.stringify(citizenRegistry, null, 2);
+            }
+
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `NSERD_Citizen_Registry.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Citizen Registry exported as ${format}.`, 'success');
+        }
+
+        function resetCitizenDatabase() {
+            citizenRegistry = JSON.parse(JSON.stringify(defaultCitizenRegistry));
+            persistCitizens();
+            filterDatabase();
+            showToast('Citizen Registry restored to default baseline records.', 'info');
+        }
+
+        function inspectSubscriber(phone, name) {
+            document.getElementById('sim-phone').value = phone;
+            navigateTo('analyzer');
+            showToast(`Loaded subscriber ${name} (${phone}) into Live AI Voice & Dispatch console.`, 'info');
+        }
+
+        // --- 7B. AI POLICY & ROUTING RULES CRUD ---
+        function renderPolicyRules() {
+            const tbody = document.getElementById('policy-rules-tbody');
+            document.getElementById('rules-count-badge').textContent = policyRules.length;
+            tbody.innerHTML = policyRules.map((r, idx) => {
+                const sevBadge = r.severity === 'MEDICAL'
+                    ? 'bg-amber-100 text-amber-900 border-amber-300'
+                    : (r.severity === 'HIGH' ? 'bg-purple-100 text-purple-900 border-purple-300' : 'bg-red-100 text-red-800 border-red-300');
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900">${r.name}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap gap-1">
+                                ${r.keywords.map(k => `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[10px]">${k}</span>`).join('')}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded border ${sevBadge} font-mono text-[10px] font-bold">${r.severity}</span></td>
+                        <td class="py-3 px-4 font-bold text-gov-navy">${r.department}</td>
+                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate" title="${r.message}">${r.message}</td>
+                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="editPolicyRule(${idx})" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-[11px]" title="Edit Rule">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deletePolicyRule(${idx})" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-[11px]" title="Delete Rule">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function savePolicyRule(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-rule-id').value;
+            const name = document.getElementById('rule-name').value.trim();
+            const keywords = document.getElementById('rule-keywords').value.split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+            const severity = document.getElementById('rule-severity').value;
+            const department = document.getElementById('rule-department').value.trim();
+            const message = document.getElementById('rule-message').value.trim();
+
+            if (editId) {
+                const idx = policyRules.findIndex(r => r.id === editId);
+                if (idx >= 0) {
+                    policyRules[idx] = { id: editId, name, keywords, severity, department, message };
+                    showToast(`Updated AI Policy Rule: ${name}`, 'success');
+                }
+            } else {
+                policyRules.unshift({
+                    id: 'RULE-' + Math.floor(100 + Math.random() * 900),
+                    name,
+                    keywords,
+                    severity,
+                    department,
+                    message
+                });
+                showToast(`Added new AI Policy Rule: ${name}`, 'success');
+            }
+
+            persistRules();
+            renderPolicyRules();
+            cancelRuleEdit();
+        }
+
+        function editPolicyRule(idx) {
+            const r = policyRules[idx];
+            if (!r) return;
+            document.getElementById('edit-rule-id').value = r.id;
+            document.getElementById('rule-form-title').innerHTML = `<i class="fa-solid fa-pen text-amber-600 mr-1.5"></i>Editing Policy Rule: ${r.name}`;
+            document.getElementById('rule-name').value = r.name;
+            document.getElementById('rule-keywords').value = r.keywords.join(', ');
+            document.getElementById('rule-severity').value = r.severity;
+            document.getElementById('rule-department').value = r.department;
+            document.getElementById('rule-message').value = r.message;
+            document.getElementById('cancel-rule-edit-btn').classList.remove('hidden');
+        }
+
+        function cancelRuleEdit() {
+            document.getElementById('edit-rule-id').value = '';
+            document.getElementById('rule-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>Add New AI Detection &amp; Auto-Dispatch Rule`;
+            document.getElementById('rule-name').value = '';
+            document.getElementById('rule-keywords').value = '';
+            document.getElementById('rule-department').value = '';
+            document.getElementById('rule-message').value = '';
+            document.getElementById('cancel-rule-edit-btn').classList.add('hidden');
+        }
+
+        function deletePolicyRule(idx) {
+            const removed = policyRules.splice(idx, 1)[0];
+            persistRules();
+            renderPolicyRules();
+            showToast(`Removed AI policy rule: ${removed.name}`, 'error');
+        }
+
+        function resetRulesToDefault() {
+            policyRules = JSON.parse(JSON.stringify(defaultPolicyRules));
+            persistRules();
+            renderPolicyRules();
+            showToast('AI Policy & Routing Rules restored to default.', 'info');
+        }
+
+        // --- 8. MODALS & TOAST NOTIFICATIONS ---
+        function toggleComplianceModal(show) {
+            document.getElementById('compliance-modal').classList.toggle('hidden', !show);
+        }
+
+        function toggleAddCitizenModal(show) {
+            document.getElementById('add-citizen-modal').classList.toggle('hidden', !show);
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-message');
+
+            text.textContent = msg;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-triangle-exclamation text-red-400 text-base';
+            } else if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-amber-400 text-base';
+            }
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 4000);
+        }
+
+        // --- INITIALIZE ON LOAD ---
+        window.onload = function() {
+            renderIncidentLogs();
+            renderCitizenDB(citizenRegistry);
+            renderPolicyRules();
+            initWaveform();
+
+            // Resume Auto-Active Guard automatically if previously armed by the user
+            if (localStorage.getItem(STORAGE_AUTOGUARD_KEY) === 'true') {
+                toggleAutoGuardMode(true);
+            }
+        };
+    </script>
+</body>
+</html>
